@@ -9,6 +9,7 @@ import {
   closePopupWindow,
   focusOrCreateMainWindow,
   getMainWindow,
+  getPopupWindow,
 } from './windows'
 import { Settings, SessionType, TimerState } from '../shared/types'
 
@@ -38,9 +39,10 @@ const timer = new PomodoroTimer(
 )
 
 function broadcastTimerState(state: TimerState) {
-  const win = getMainWindow()
-  if (win && !win.isDestroyed()) {
-    win.webContents.send('timer:state', state)
+  for (const win of [getMainWindow(), getPopupWindow()]) {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('timer:state', state)
+    }
   }
 }
 
@@ -63,7 +65,6 @@ function sessionLabel(type: SessionType): string {
 }
 
 function handleSessionEnd(completed: SessionType) {
-  // Save pomodoro stats for completed work sessions
   if (completed === 'work') {
     addPomodoro(currentSettings.workDuration)
     broadcastStats()
@@ -79,15 +80,26 @@ function handleSessionEnd(completed: SessionType) {
     }).show()
   }
 
-  // Show popup window
+  // ポップアップを開く（既に開いていれば再利用）
   const popup = createPopupWindow()
-  popup.webContents.once('did-finish-load', () => {
+  const sendState = () => {
     if (!popup.isDestroyed()) {
       popup.webContents.send('timer:state', timer.getState())
     }
-  })
+  }
+  if (popup.webContents.isLoading()) {
+    popup.webContents.once('did-finish-load', sendState)
+  } else {
+    sendState()
+  }
   popup.show()
   popup.focus()
+
+  // 休憩セッションは自動スタート
+  if (completed === 'work') {
+    timer.start()
+  }
+  // 休憩終了後は自動スタートしない → ユーザーが popup から開始する
 }
 
 function broadcastStats() {

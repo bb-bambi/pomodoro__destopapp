@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { TimerState } from '../../shared/types'
+import type { Settings, TimerState } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 
 const INITIAL_STATE: TimerState = {
@@ -10,15 +10,26 @@ const INITIAL_STATE: TimerState = {
   total: DEFAULT_SETTINGS.workDuration * 60,
 }
 
+const WORK_DURATIONS = [5, 15, 25]
+
 export default function PopupApp() {
   const [nextState, setNextState] = useState<TimerState>(INITIAL_STATE)
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
 
   useEffect(() => {
+    window.api.settingsGet()
+    window.api.onSettingsData(setSettings)
     const off = window.api.onTimerState((state) => {
       setNextState(state)
     })
     return off
   }, [])
+
+  const handleWorkDuration = (minutes: number) => {
+    const updated = { ...settings, workDuration: minutes }
+    setSettings(updated)
+    window.api.settingsSet(updated)
+  }
 
   const sessionLabel = (type: TimerState['sessionType']) => {
     switch (type) {
@@ -71,6 +82,25 @@ export default function PopupApp() {
             </span>
           </p>
         </div>
+
+        {/* 作業セッションの場合は時間選択ボタンを表示 */}
+        {nextState.sessionType === 'work' && (
+          <div className="no-drag flex gap-3">
+            {WORK_DURATIONS.map((min) => (
+              <button
+                key={min}
+                onClick={() => handleWorkDuration(min)}
+                className={`px-5 py-2 rounded-full text-sm font-medium transition-colors
+                  ${settings.workDuration === min
+                    ? 'bg-red-500 text-white'
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                  }`}
+              >
+                {min}分
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex gap-3 no-drag">

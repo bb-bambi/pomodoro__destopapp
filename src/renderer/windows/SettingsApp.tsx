@@ -72,8 +72,21 @@ export default function SettingsApp() {
         <h1 className="text-base font-semibold mb-2">設定</h1>
 
         <Row label="作業セッション時間">
-          <NumInput value={settings.workDuration} min={1} max={120}
-            onChange={(v) => update('workDuration', v)} />
+          <div className="flex gap-2">
+            {[5, 15, 25].map((min) => (
+              <button
+                key={min}
+                onClick={() => update('workDuration', min)}
+                className={`px-3 py-1 rounded-full text-sm font-medium transition-colors
+                  ${settings.workDuration === min
+                    ? 'bg-red-500 text-white'
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                  }`}
+              >
+                {min}分
+              </button>
+            ))}
+          </div>
         </Row>
         <Row label="短い休憩時間">
           <NumInput value={settings.shortBreakDuration} min={1} max={60}

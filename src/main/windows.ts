@@ -97,8 +97,7 @@ export function createPopupWindow(): BrowserWindow {
   }
 
   popupWindow = new BrowserWindow({
-    width: 360,
-    height: 220,
+    fullscreen: true,
     resizable: false,
     alwaysOnTop: true,
     titleBarStyle: 'hidden',
@@ -108,6 +107,7 @@ export function createPopupWindow(): BrowserWindow {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false,
     },
   })
 

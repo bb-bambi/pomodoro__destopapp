@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { DailyStats, TimerState } from '../../shared/types'
+import type { DailyStats, Settings, TimerState } from '../../shared/types'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 import TimerDisplay from './TimerDisplay'
 import Controls from './Controls'
@@ -22,20 +22,28 @@ const INITIAL_STATS: DailyStats = {
 export default function App() {
   const [timerState, setTimerState] = useState<TimerState>(INITIAL_STATE)
   const [stats, setStats] = useState<DailyStats>(INITIAL_STATS)
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
 
   useEffect(() => {
-    // Request initial state
     window.api.timerGetState()
     window.api.statsGet()
+    window.api.settingsGet()
 
     const offTimer = window.api.onTimerState(setTimerState)
     const offStats = window.api.onStatsData(setStats)
+    window.api.onSettingsData(setSettings)
 
     return () => {
       offTimer()
       offStats()
     }
   }, [])
+
+  const handleWorkDuration = (minutes: number) => {
+    const updated = { ...settings, workDuration: minutes }
+    setSettings(updated)
+    window.api.settingsSet(updated)
+  }
 
   const sessionLabel = () => {
     switch (timerState.sessionType) {
@@ -66,6 +74,24 @@ export default function App() {
       <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6">
         <TimerDisplay state={timerState} />
         <Controls state={timerState} />
+        {/* Work duration selector — 作業セッション中のみ表示 */}
+        {timerState.sessionType === 'work' && timerState.status !== 'running' && (
+          <div className="no-drag flex gap-2 mt-1">
+            {[5, 15, 25].map((min) => (
+              <button
+                key={min}
+                onClick={() => handleWorkDuration(min)}
+                className={`px-4 py-1 rounded-full text-xs font-medium transition-colors
+                  ${settings.workDuration === min
+                    ? 'bg-red-500 text-white'
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                  }`}
+              >
+                {min}分
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Stats bar */}
